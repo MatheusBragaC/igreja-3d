@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Igreja em 3D</title>
+<meta name="claude:search" content="Modelo 3D interativo de uma igreja com nave central de bancos de madeira, púlpito, área dos instrumentos e área dos obreiros. Arraste, gire e renomeie cada instrumento e cadeira de músico, veja de cima ou em 3D e copie as posições em texto. Parecido com um planejador de palco ou de layout de templo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171c);--ink:light-dark(#1b1b1b,#eceae6);--mut:light-dark(#5d5d5d,#a9a7a2);--line:light-dark(#e2ddd5,#2c2f36);--acc:#1f4fd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 330px}
+#view{position:relative;background:#e9e4dc;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none}
+#pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,48px);gap:4px}#pad button{background:rgba(255,255,255,.9);color:#1b1b1b;padding:0;touch-action:none;user-select:none}#pad [data-k=e]{grid-column:1;grid-row:1;font-size:12px}#pad [data-k=q]{grid-column:3;grid-row:1;font-size:12px}#pad [data-k=w]{grid-column:2;grid-row:1}#pad [data-k=a]{grid-column:1;grid-row:2}#pad [data-k=s]{grid-column:2;grid-row:2}#pad [data-k=d]{grid-column:3;grid-row:2}
+#hint{max-width:calc(100% - 190px)}
+#views{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:6px}
+aside{border-left:1px solid var(--line);padding:18px;overflow-y:auto}
+h1{font-size:26px;line-height:1.1;margin:0 0 4px;font-weight:800}
+h2{font-size:15px;margin:20px 0 8px}
+p{margin:0;color:var(--mut);font-size:14px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#views button{background:#fff;color:#1b1b1b}
+#views button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+#add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#sel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px}
+#sel label{display:block;font-size:13px;color:var(--mut)}
+#selNm{width:100%;font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#sel .pos{font-size:13px;color:var(--mut);margin:6px 0 10px}
+.rng{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}.rng input{display:block;width:100%;min-height:32px;accent-color:var(--acc)}
+#out{width:100%;min-height:150px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);resize:vertical}
+#msg{font-size:13px;color:var(--acc);min-height:20px;margin-top:4px}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:58vh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="view">
+  <div id="views" role="group" aria-label="Câmera">
+    <button id="v3d" aria-pressed="true">Igreja</button>
+    <button id="vins" aria-pressed="false">Instrumentos</button>
+    <button id="vent" aria-pressed="false">Entrada</button>
+    <button id="vtop" aria-pressed="false">Vista de cima</button>
+    <button id="vwalk" aria-pressed="false">Andar</button>
+  </div>
+  <div id="hint">Carregando o modelo…</div>
+  <div id="pad" aria-label="Andar">
+    <button data-k="e" aria-label="Subir">Sobe</button><button data-k="w" aria-label="Para frente">▲</button><button data-k="q" aria-label="Descer">Desce</button><button data-k="a" aria-label="Para a esquerda">◀</button><button data-k="s" aria-label="Para trás">▼</button><button data-k="d" aria-label="Para a direita">▶</button>
+  </div>
+</div>
+<aside>
+  <h1>Igreja em 3D</h1>
+  <p>Igreja de 16 m de comprimento, com 11 bancos de cada lado da nave. A área dos instrumentos fica à direita e a dos obreiros à esquerda, as duas com 8 × 2 m. Arraste os instrumentos no chão. Arraste o fundo para olhar em volta. W A S D andam, E sobe e Q desce, a roda do mouse (ou a pinça) avança e recua, e as setas giram e inclinam a visão. Com uma peça selecionada, Shift + setas ajustam 5 cm.</p>
+
+  <h2>Câmera</h2>
+  <label class="rng">Velocidade de movimento <input type="range" id="spd" min=".5" max="8" step=".5" value="3"></label>
+  <label class="rng">Sensibilidade do giro <input type="range" id="sens" min=".2" max="2" step=".1" value="1"></label>
+
+  <div id="sel" hidden>
+    <label for="selNm">Nome</label>
+    <input id="selNm" autocomplete="off">
+    <div class="pos" id="selPos"></div>
+    <div class="row">
+      <button id="rotL" aria-label="Girar 15 graus à esquerda">↺ 15°</button>
+      <button id="rotR" aria-label="Girar 15 graus à direita">↻ 15°</button>
+      <button id="rot90">90°</button>
+      <button id="dup">Duplicar</button>
+      <button id="del">Remover</button>
+    </div>
+  </div>
+
+  <h2>Adicionar</h2>
+  <div id="add"></div>
+
+  <h2>Mandar para o Claude</h2>
+  <p>Clique em Copiar e cole o texto na conversa.</p>
+  <textarea id="out" readonly aria-label="Posições em texto"></textarea>
+  <div class="row"><button class="pri" id="copy">Copiar posições</button><button id="reset">Voltar ao padrão</button></div>
+  <div id="msg" role="status"></div>
+  <p style="margin-top:10px">As medidas da nave são estimadas pela foto. Só a área de 8 × 2 m foi medida.</p>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+const T = THREE;
+// Coordenadas: x vai do início da área (0) em direção à frente da igreja; z é a distância da parede da direita.
+const L = 8, D = 2, FRONT = 10;           // área 8x2 medida; parede da frente ~2 m depois da bateria
+// shortcut: medidas da nave estimadas pela foto; trocar quando houver trena
+const PEW = 3.0, AISLE = 1.4, GAP = .3, W = GAP*2 + PEW*2 + AISLE, BACKX = FRONT - 16; // 16 m de comprimento e parede do púlpito com 8 m (medidos)
+const SALAS = 3, COR = 1.2; // shortcut: profundidade das salas e largura do corredor estimadas; trocar quando houver medida
+const DOOR_COR = [.15, 1.05]; // passagem da área dos instrumentos (perto da bateria) para o corredor
+const G = -1.02, DOOR = [BACKX + .3, BACKX + 1.4]; // chão da rua (6 degraus de 17 cm) e porta na parede esquerda
+const ZL = W + 2*D, ZC = D + W/2;         // largura total e centro do corredor
+const KEY = 'espaco-instrumentos-v3';      // v2: descarta o padrão antigo salvo e carrega o seu arranjo
+const $ = id => document.getElementById(id);
+const view = $('view');
+
+// ---------- peças ----------
+const mat = c => new T.MeshStandardMaterial({ color: c, roughness: .7 });
+function add(g, geo, c, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const m = new T.Mesh(geo, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+  m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+}
+const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+const cyl = (r1, r2, h, s = 24) => new T.CylinderGeometry(r1, r2, h, s);
+function legs(g, w, d, h, c = '#2a2a2a') {
+  for (const [x, z] of [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]]) add(g, cyl(.015, .015, h, 8), c, x, h/2, z);
+}
+function stool(g, h = .45) { add(g, box(.34, .03, .34), '#9b6b3f', 0, h, 0); legs(g, .28, .28, h, '#7a5230'); }
+function pole(g, x, z, h, c = '#333') { add(g, cyl(.012, .012, h, 8), c, x, h/2, z); }
+function cymbal(g, x, y, z, r = .2) { pole(g, x, z, y); add(g, cyl(r, r, .01, 32), '#c9a43a', x, y, z, .15); }
+function pew(g, len) {
+  for (const x of [-len/2 + .1, 0, len/2 - .1]) add(g, box(.06, .45, .4), '#5a361b', x, .225, 0);
+  add(g, box(len, .05, .45), '#7a4a2a', 0, .46, 0);
+  add(g, box(len, .45, .05), '#7a4a2a', 0, .78, -.22);
+}
+
+const TYPES = {
+  bateria: { n: 'Bateria', h: 1.2, b(g) {
+    add(g, box(1.7, .01, 1.5), '#3a3f4a', 0, .005, 0);
+    add(g, cyl(.28, .28, .4), '#7a1f2b', 0, .28, -.1, Math.PI/2);
+    add(g, cyl(.13, .13, .16), '#7a1f2b', -.17, .78, -.1, .4);
+    add(g, cyl(.13, .13, .16), '#7a1f2b', .17, .78, -.1, .4);
+    add(g, cyl(.2, .2, .42), '#7a1f2b', .52, .3, .25);
+    pole(g, -.42, .28, .55); add(g, cyl(.17, .17, .13), '#d8d8d8', -.42, .6, .28);
+    cymbal(g, -.65, 1.15, -.25); cymbal(g, .6, 1.2, -.35, .23); cymbal(g, -.62, .85, .35, .17);
+    pole(g, 0, .6, .48); add(g, cyl(.17, .17, .06), '#222', 0, .5, .6);
+  }},
+  conga: { n: 'Conga', h: 1, b(g) {
+    add(g, cyl(.18, .2, .04), '#333', 0, .02, 0); pole(g, 0, 0, .2);
+    add(g, cyl(.14, .115, .75), '#c98a3c', 0, .57, 0);
+    add(g, cyl(.145, .145, .02), '#efe6d2', 0, .95, 0);
+  }},
+  cadeira: { n: 'Cadeira', h: .9, b(g) {
+    legs(g, .36, .36, .45); add(g, box(.42, .04, .42), '#1f4fd1', 0, .46, 0);
+    add(g, box(.42, .36, .04), '#1f4fd1', 0, .68, -.2, -.1);
+  }},
+  amp: { n: 'Amplificador', h: .9, b(g) {
+    stool(g); add(g, box(.42, .32, .24), '#8a6a4a', 0, .63, 0);
+    add(g, box(.36, .2, .01), '#3b2e22', 0, .6, .125);
+  }},
+  estante: { n: 'Estante de partitura', h: 1.3, b(g) {
+    add(g, cyl(.16, .16, .02, 3), '#111', 0, .01, 0); pole(g, 0, 0, 1.05, '#111');
+    add(g, box(.5, .36, .01), '#111', 0, 1.15, .03, -.45);
+  }},
+  mic: { n: 'Microfone (pedestal)', h: 1.5, b(g) {
+    add(g, cyl(.16, .16, .02, 3), '#111', 0, .01, 0); pole(g, 0, 0, 1.1, '#111');
+    add(g, cyl(.01, .01, .7, 8), '#111', 0, 1.25, .25, Math.PI/2.6);
+    add(g, cyl(.025, .018, .14, 12), '#555', 0, 1.42, .55, Math.PI/2.6);
+  }},
+  retorno: { n: 'Caixa de retorno', h: 1, b(g) {
+    stool(g); add(g, box(.5, .36, .34), '#9aa0a6', 0, .66, 0, -.25);
+  }},
+  bancoMadeira: { n: 'Banco de madeira', h: 1.1, b(g) {
+    legs(g, 1.3, .32, .45, '#5a361b'); add(g, box(1.4, .05, .4), '#7a4a2a', 0, .46, 0);
+    for (const y of [.62, .78, .94]) add(g, box(1.4, .09, .03), '#7a4a2a', 0, y, -.19);
+  }},
+  mesaSom: { n: 'Mesa de som', h: 1.1, b(g) {
+    legs(g, .7, .4, .78); add(g, box(.8, .1, .5), '#26292e', 0, .85, 0, .2);
+  }},
+  teclado: { n: 'Teclado', h: 1, b(g) {
+    for (const x of [-.35, .35]) for (const r of [.6, -.6]) add(g, box(.05, 1, .05), '#222', x, .4, 0, 0, 0, r);
+    add(g, box(1.3, .1, .32), '#111', 0, .82, 0); add(g, box(1.2, .02, .14), '#f2f2f2', 0, .88, .07);
+  }},
+  violao: { n: 'Violão no suporte', h: 1.2, b(g) {
+    add(g, box(.3, .02, .25), '#222', 0, .01, 0);
+    add(g, cyl(.19, .19, .1), '#b77a3a', 0, .25, 0, Math.PI/2);
+    add(g, cyl(.15, .15, .1), '#b77a3a', 0, .52, 0, Math.PI/2);
+    add(g, box(.05, .45, .03), '#4a2f18', 0, .88, 0);
+  }},
+  cajon: { n: 'Cajón', h: .7, b(g) { add(g, box(.3, .48, .3), '#a8743f', 0, .24, 0); } },
+  bancoIgreja: { n: 'Banco da igreja', h: 1.1, b(g) { pew(g, 2); } },
+};
+
+// nomes que você deu às peças, pela numeração que a página mostrava
+const CH = { 1: 'Guitarra', 2: 'Violão acústico', 3: 'Violino', 4: 'Sax', 5: 'Flauta 1', 6: 'Flauta 2', 7: 'Contrabaixo' };
+const RT = { 1: 'Retorno do piano', 2: 'Retorno do contrabaixo', 3: 'Retorno da guitarra' };
+const MESA = { t: 'mesaSom', x: BACKX + 1.6, z: D + .9, r: -90, nm: 'Mesa de som' };
+function addMesa(st) {
+  let done; try { done = localStorage.getItem(KEY + '-mesa'); localStorage.setItem(KEY + '-mesa', '1'); } catch {}
+  if (!done && !st.some(s => s.t === 'mesaSom')) st.push({ ...MESA, id: Math.max(0, ...st.map(s => s.id)) + 1 });
+  return st;
+}
+function migrate(st) {
+  if (st.some(s => s.nm && s.t !== 'mesaSom')) return st;
+  const idx = {};
+  for (const s of st) {
+    const n = idx[s.t] = (idx[s.t] || 0) + 1;
+    if (s.t === 'cadeira' && CH[n]) s.nm = CH[n];
+    if (s.t === 'retorno' && RT[n]) s.nm = RT[n];
+    if (s.t === 'bancoMadeira' && n === 1) s.nm = 'Piano';
+  }
+  return st;
+}
+
+// arranjo que você montou (lido do print de 23/12/2026); flautas, violino e sax de frente para o piano
+const START = [
+  ['bateria', 7.1, 1.0, 0], ['conga', 5.85, 1.7, 0],
+  ['bancoMadeira', 4.3, .7, 0, 'Piano'], ['retorno', 3.25, .7, 0, 'Retorno do piano'],
+  ['cadeira', 5.5, .6, 0, 'Contrabaixo'], ['retorno', 6.1, .7, 0, 'Retorno do contrabaixo'],
+  ['cadeira', 3.85, 1.7, 0, 'Guitarra'], ['amp', 3.2, 1.7, 0],
+  ['cadeira', 4.5, 1.7, 0, 'Violão acústico'], ['cadeira', 2.1, .8, -93, 'Violino'],
+  ['cadeira', 2.15, 1.65, -114, 'Sax'], ['cadeira', .8, .85, -92, 'Flauta 1'], ['cadeira', .75, 1.75, -107, 'Flauta 2'],
+  ['estante', 2.75, 1.6, 66], ['estante', 2.7, .75, 87], ['estante', 1.5, .7, 88], ['estante', 1.45, 1.65, 73], // viradas para quem lê
+];
+
+// ---------- cena ----------
+const renderer = new T.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+view.prepend(renderer.domElement);
+const scene = new T.Scene(); scene.background = new T.Color('#e9e4dc');
+const cam = new T.PerspectiveCamera(50, 1, .1, 200);
+cam.rotation.order = 'YXZ'; // câmera livre: yaw (girar) e pitch (inclinar), sem ponto fixo
+// espelho em z: com a frente da igreja à frente, a área dos instrumentos fica à direita, como na foto
+const world = new T.Group(); world.scale.z = -1; scene.add(world);
+const wv = (x, y, z) => new T.Vector3(x, y, -z);
+
+scene.add(new T.HemisphereLight('#ffffff', '#b8ab98', .75));
+const sun = new T.DirectionalLight('#fff4e0', .75); sun.position.copy(wv(2, 16, ZC - 6)); sun.castShadow = true;
+sun.target.position.copy(wv(2.5, 0, ZC)); scene.add(sun.target);
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 50 });
+scene.add(sun);
+
+function plane(w, d, c, x, z, y = 0) {
+  const m = new T.Mesh(new T.PlaneGeometry(w, d), mat(c)); m.rotation.x = -Math.PI/2; m.position.set(x, y, z); m.receiveShadow = true; world.add(m); return m;
+}
+// pisos: nave e as duas áreas laterais
+plane(FRONT - BACKX, W, '#d9d0c2', (FRONT + BACKX)/2, ZC);
+plane(FRONT, D, '#d9d0c2', FRONT/2, D/2);
+plane(FRONT, D, '#d9d0c2', FRONT/2, ZL - D/2);
+plane(8.6 - BACKX, AISLE, '#ece6db', (8.6 + BACKX)/2, ZC, .002);
+plane(L, D, '#efe3cf', L/2, D/2, .003);
+plane(L, D, '#e6e0d2', L/2, ZL - D/2, .003);
+const gp = [];
+for (let x = 0; x <= L; x++) gp.push(x, .005, 0, x, .005, D);
+for (let z = 0; z <= D; z++) gp.push(0, .005, z, L, .005, z);
+const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3));
+world.add(new T.LineSegments(gg, new T.LineBasicMaterial({ color: '#a8977c' })));
+for (const z of [D/2, ZL - D/2]) {
+  const e = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(L, .01, D)), new T.LineBasicMaterial({ color: '#8a4b1f' }));
+  e.position.set(L/2, .007, z); world.add(e);
+}
+
+// paredes: só a face de dentro aparece, para a câmera ver por fora
+const H = 3.6;
+function wall(x1, z1, x2, z2, c = '#f4f2ee', h = H, y0 = 0) {
+  const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+  const m = new T.Mesh(new T.PlaneGeometry(len, h), new T.MeshStandardMaterial({ color: c }));
+  m.position.set((x1 + x2)/2, y0 + h/2, (z1 + z2)/2); m.rotation.y = Math.atan2(-dz, dx); m.receiveShadow = true; world.add(m); return m;
+}
+const outline = [[FRONT, DOOR_COR[1]], [FRONT, ZL], [0, ZL], [0, ZL - D], [BACKX, ZL - D], [BACKX, D], [0, D], [0, 0], [FRONT, 0], [FRONT, DOOR_COR[0]]];
+for (let i = 0; i < outline.length - 1; i++) wall(...outline[i], ...outline[i + 1]);
+// tijolinho e janelas nas paredes laterais da nave
+for (const [z, dir] of [[D, 1], [ZL - D, -1]]) {
+  add(world, box(-BACKX, 1, .04), '#b5523a', BACKX/2, .5, z + dir * .03);
+  for (let x = BACKX + .5; x < -.2; x += 1.15) {
+    if (dir < 0 && x < DOOR[1] + .1) continue; // sem janela onde fica a porta
+    add(world, box(1, 1.9, .03), new T.MeshStandardMaterial({ color: '#a9c2b8', transparent: true, opacity: .75 }), x + .5, 2.05, z + dir * .04);
+    add(world, box(1.06, .06, .05), '#4a2f18', x + .5, 3.02, z + dir * .05);
+  }
+}
+// base sob o piso e chão da rua
+const solid = (w, h, d, c, x, y, z) => add(world, box(w, h, d), c, x, y, z);
+solid(FRONT - BACKX, -G - .01, W, '#cfc6b8', (FRONT + BACKX)/2, G/2 - .005, ZC);
+for (const z of [D/2, ZL - D/2]) solid(FRONT, -G - .01, D, '#cfc6b8', FRONT/2, G/2 - .005, z);
+plane(FRONT - BACKX + 8, ZL + 8, '#c4bcae', (FRONT + BACKX)/2 - 2, ZL/2, G - .001);
+
+// entrada: porta na parede esquerda, no fundo; escada externa sobe de frente para trás, porta à esquerda de quem sobe
+wall(DOOR[1], ZL - D - .06, DOOR[0], ZL - D - .06, '#5a361b', 2.3, .002);
+const zi = ZL - D, zo = ZL, LAND = BACKX + 1.8, STEP = .3, N = 6;
+solid(-BACKX, 1 - G, .06, '#b5523a', BACKX/2, (1 + G)/2, zi + .03);            // tijolinho do lado de fora
+solid(DOOR[1] - DOOR[0], 2.3, .03, '#5a361b', (DOOR[0] + DOOR[1])/2, 1.15, zi + .075); // porta vista de fora
+solid(LAND - BACKX, -G, D - .1, '#e8e4dc', (BACKX + LAND)/2, G/2, (zi + zo)/2);    // patamar
+for (let i = 0; i < N; i++) { const top = -.17 * (i + 1); solid(STEP, top - G, D - .1, '#e8e4dc', LAND + STEP * (i + .5), (top + G)/2, (zi + zo)/2); }
+const glass = new T.MeshStandardMaterial({ color: '#a9c2b8', transparent: true, opacity: .45 });
+const xEnd = LAND + STEP * N;
+solid(xEnd - BACKX, 1 - G, .1, '#b5523a', (BACKX + xEnd)/2, (1 + G)/2, zo - .05);  // mureta externa
+add(world, box(xEnd - BACKX, 1.4, .02), glass, (BACKX + xEnd)/2, 1.7, zo - .05);
+for (let x = BACKX; x <= xEnd + .01; x += (xEnd - BACKX)/4) solid(.08, 2.4 - G, .08, '#4a2f18', x, (2.4 + G)/2, zo - .05);
+solid(.1, 1 - G, .9, '#b5523a', BACKX - .05, (1 + G)/2, zo - .45);                 // fundo: mureta + porta de vidro
+add(world, box(.02, 1.4, .9), glass, BACKX - .05, 1.7, zo - .45);
+add(world, box(.02, 2.4, D - .9), glass, BACKX - .05, 1.2, zi + (D - .9)/2);
+const yellow = new T.MeshStandardMaterial({ color: '#f2c200', roughness: .4 });
+function rail(a, b) {
+  const d = new T.Vector3().subVectors(b, a), m = new T.Mesh(cyl(.025, .025, d.length(), 10), yellow);
+  m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; world.add(m);
+}
+for (const z of [zi + .12, zo - .15]) {
+  rail(new T.Vector3(LAND, .9, z), new T.Vector3(xEnd, .9 - .17 * N, z));
+  rail(new T.Vector3(LAND - .4, .9, z), new T.Vector3(LAND, .9, z));
+}
+
+
+// frente: tablado, púlpito, TV, ar-condicionado, caixas de som, extintores
+add(world, box(1.4, .18, 5), '#cfc4b2', FRONT - .7, .09, ZC);
+const pul = new T.Group(); add(pul, cyl(.42, .42, 1.15, 28), '#7a4a2a', 0, .575, 0); add(pul, box(.7, .05, .55), '#5a361b', 0, 1.2, 0, 0, 0, .15);
+pul.position.set(FRONT - .8, .18, ZC); world.add(pul);
+for (const dz of [-2.1, 2.1]) { add(world, box(.22, .3, 1.1), '#f6f6f6', FRONT - .12, 3.15, ZC + dz); add(world, box(.06, .7, 1.2), '#111', FRONT - .04, 2.3, ZC + dz); }
+
+// salas atrás da parede do púlpito
+// corredor paralelo à parede do púlpito: entra pela área dos instrumentos, ao lado da bateria, e dá nas 2 salas
+const CX = FRONT + COR, RX = CX + SALAS, CZ = ZL - D;          // fundo do corredor, fundo das salas, fim do corredor
+plane(COR, CZ, '#e8e2d6', FRONT + COR/2, CZ/2);
+plane(SALAS, W, '#e2dbcf', CX + SALAS/2, ZC);
+add(world, box(COR, -G - .01, CZ), '#cfc6b8', FRONT + COR/2, G/2 - .005, CZ/2);
+add(world, box(SALAS, -G - .01, W), '#cfc6b8', CX + SALAS/2, G/2 - .005, ZC);
+wall(FRONT, DOOR_COR[0], FRONT, DOOR_COR[1], '#f4f2ee', H - 2.1, 2.1);      // verga da passagem, lado da igreja
+wall(FRONT, CZ, FRONT, DOOR_COR[1]); wall(FRONT, DOOR_COR[0], FRONT, 0);    // parede do púlpito vista do corredor
+wall(FRONT, DOOR_COR[1], FRONT, DOOR_COR[0], '#f4f2ee', H - 2.1, 2.1);      // verga, lado do corredor
+wall(FRONT, 0, CX, 0); wall(CX, CZ, FRONT, CZ);                              // pontas do corredor
+const doors = [(D + ZC)/2, (ZC + CZ)/2].map(z => [z - .45, z + .45]);      // portas das salas
+const cuts = [0, ...doors.flat(), CZ];
+for (let i = 0; i < cuts.length; i += 2) {
+  wall(CX, cuts[i], CX, cuts[i + 1]);                                        // lado do corredor
+  if (cuts[i + 1] > D) wall(CX, cuts[i + 1], CX, Math.max(D, cuts[i]));      // lado das salas
+}
+for (const [a, b] of doors) { wall(CX, a, CX, b, '#f4f2ee', H - 2.1, 2.1); wall(CX, b, CX, a, '#f4f2ee', H - 2.1, 2.1); }
+wall(RX, D, RX, CZ); wall(CX, D, RX, D); wall(RX, CZ, CX, CZ);              // salas
+wall(CX, ZC, RX, ZC); wall(RX, ZC, CX, ZC);                                  // divisória entre as duas salas
+for (const [x, z] of [[FRONT - .8, D + .3], [FRONT - .8, ZL - D - .3], [3, D + .2], [3, ZL - D - .2]]) add(world, box(.4, .6, .35), '#111', x, 3.1, z);
+for (const z of [1.2, 1.6]) { add(world, cyl(.08, .08, .5), '#c8102e', FRONT - .12, .95, z); add(world, box(.01, .18, .18), '#c8102e', FRONT - .02, 1.55, z); }
+
+// bancos: 11 de cada lado da nave, virados para a frente
+const fixed = (b, x, z, ry) => { const g = new T.Group(); b(g); g.position.set(x, 0, z); g.rotation.y = ry; world.add(g); };
+for (let i = 0; i < 11; i++) {
+  const x = 6.1 - i * .9; // primeira fileira a ~2,5 m do púlpito
+  fixed(g => pew(g, PEW), x, D + GAP + PEW/2, Math.PI/2);
+  fixed(g => pew(g, PEW), x, ZL - D - GAP - PEW/2, Math.PI/2);
+}
+// obreiros: 3 bancos na diagonal, virados para o púlpito
+for (const x of [2, 4.4, 6.8]) fixed(g => pew(g, 1.9), x, ZL - D/2, 3 * Math.PI/4);
+
+// textos
+function label(text, size = .35, color = '#1b1b1b', bg = 'rgba(255,255,255,.88)') {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), f = 48;
+  x.font = `600 ${f}px Figtree, sans-serif`; const w = x.measureText(text).width + 32;
+  c.width = w; c.height = f + 24; x.font = `600 ${f}px Figtree, sans-serif`;
+  x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, w, c.height, 14); x.fill();
+  x.fillStyle = color; x.textBaseline = 'middle'; x.fillText(text, 16, c.height/2 + 2);
+  const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false }));
+  s.scale.set(size * w / c.height, size, 1); s.renderOrder = 10; s.userData.label = true; return s;
+}
+const put = (s, x, y, z) => (s.position.set(x, y, z), world.add(s));
+put(label('Área dos instrumentos · 8 × 2 m', .3), L/2, 2.4, D/2);
+put(label('Área dos obreiros · 8 × 2 m', .3), L/2, 2.4, ZL - D/2);
+put(label('Púlpito', .28), FRONT - .8, 1.9, ZC);
+for (const [n, x, z] of [['Sala 1', CX + SALAS/2, (D + ZC)/2], ['Sala 2', CX + SALAS/2, (ZC + CZ)/2], ['Corredor', FRONT + COR/2, ZC]]) { const l = label(n, .3); l.material.depthTest = true; put(l, x, 1.8, z); } // não atravessa a parede
+put(label('Entrada', .28), (DOOR[0] + DOOR[1])/2, 2.6, zi - .3);
+put(label('Escada', .28), (LAND + xEnd)/2, 1.4, (zi + zo)/2);
+put(label('Porta de vidro', .24), BACKX, 2.6, zo - .45);
+put(label('Extintores', .24, '#fff', 'rgba(200,16,46,.9)'), FRONT - .15, 2, 1.4);
+
+// ---------- instrumentos (arrastáveis) ----------
+const items = new T.Group(); world.add(items);
+let state = [], nextId = 1, selected = null;
+const sel = new T.BoxHelper(undefined, '#1f4fd1'); sel.visible = false; scene.add(sel);
+
+function names() {
+  const count = {}, idx = {};
+  state.forEach(s => count[s.t] = (count[s.t] || 0) + 1);
+  return Object.fromEntries(state.map(s => { idx[s.t] = (idx[s.t] || 0) + 1; return [s.id, s.nm || TYPES[s.t].n + (count[s.t] > 1 ? ' ' + idx[s.t] : '')]; }));
+}
+function build() {
+  items.clear();
+  const nm = names();
+  for (const s of state) {
+    const g = new T.Group(); g.userData.id = s.id; TYPES[s.t].b(g);
+    const lb = label(nm[s.id], .17); lb.position.y = TYPES[s.t].h + .2; g.add(lb);
+    g.position.set(s.x, 0, s.z); g.rotation.y = -s.r * Math.PI/180; items.add(g);
+  }
+  if (selected && !state.includes(selected)) selected = null;
+  showSel(true); text(); save();
+}
+const obj = id => items.children.find(g => g.userData.id === id);
+function sync(s) { const g = obj(s.id); g.position.set(s.x, 0, s.z); g.rotation.y = -s.r * Math.PI/180; showSel(); text(); save(); }
+
+function select(id) { selected = id ? state.find(s => s.id === id) : null; showSel(true); }
+const f2 = n => n.toFixed(2).replace('.', ',');
+function showSel(fillName) {
+  $('sel').hidden = !selected; sel.visible = !!selected;
+  if (!selected) return;
+  sel.setFromObject(obj(selected.id));
+  if (fillName) $('selNm').value = names()[selected.id];
+  $('selPos').textContent = `${f2(selected.x)} m do início · ${f2(selected.z)} m da parede · ${selected.r}°`;
+}
+function text() {
+  const nm = names();
+  $('out').value = 'Área dos instrumentos de 8 × 2 m. x = distância a partir da ponta de trás (0) até a ponta da bateria (8). A parede da frente da igreja fica em x = 10. z = distância da parede da direita (0) até a borda que dá para os bancos (2).\n'
+    + [...state].sort((a, b) => b.x - a.x).map(s => `- ${nm[s.id]}: x ${f2(s.x)} m, z ${f2(s.z)} m, girado ${s.r}°${s.x < 0 || s.x > L || s.z > D ? ' (fora da área)' : ''}`).join('\n');
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+const fresh = () => [...START.map(([t, x, z, r, nm]) => ({ id: nextId++, t, x, z, r, nm })), { ...MESA, id: nextId++ }];
+
+// ---------- arrastar ----------
+const ray = new T.Raycaster(), ndc = new T.Vector2(), floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+let drag = null;
+function setRay(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left)/r.width*2 - 1, -(e.clientY - r.top)/r.height*2 + 1); ray.setFromCamera(ndc, cam); }
+function floorHit() { const p = new T.Vector3(); return ray.ray.intersectPlane(floorPlane, p) && world.worldToLocal(p); }
+const pick = () => ray.intersectObjects(items.children, true).find(h => !h.object.userData.label);
+const pts = new Map(); let pinch = 0, moved = 0;
+const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+renderer.domElement.addEventListener('pointerdown', e => {
+  setRay(e); moved = 0;
+  const hit = !pts.size && pick();
+  renderer.domElement.setPointerCapture(e.pointerId);
+  if (hit) {
+    let g = hit.object; while (g.parent !== items) g = g.parent;
+    select(g.userData.id);
+    const p = floorHit(); if (p) drag = { dx: selected.x - p.x, dz: selected.z - p.z };
+    return;
+  }
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 2) pinch = spread();
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (drag) {
+    setRay(e); const p = floorHit(); if (!p) return;
+    const snap = v => Math.round(v * 20) / 20; // passo de 5 cm
+    selected.x = snap(Math.min(FRONT - .1, Math.max(BACKX + .1, p.x + drag.dx)));
+    selected.z = snap(Math.min(ZL - .05, Math.max(.05, p.z + drag.dz)));
+    sync(selected); return;
+  }
+  const p = pts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
+  p.x = e.clientX; p.y = e.clientY;
+  if (pts.size === 1) { const k = .0022 * prefs.turn; yaw -= dx * k; pitch -= dy * k; applyLook(); }
+  else if (pts.size === 2) { const d = spread(); fly((d - pinch) * .02); pinch = d; } // pinça = profundidade
+});
+const end = e => { drag = null; pts.delete(e.pointerId); };
+renderer.domElement.addEventListener('pointerup', end);
+renderer.domElement.addEventListener('pointercancel', end);
+renderer.domElement.addEventListener('click', e => { if (!drag && moved < 5) { setRay(e); if (!pick()) select(null); } });
+
+// ---------- controles ----------
+const rot = d => { if (!selected) return; selected.r = ((selected.r + d) % 360 + 540) % 360 - 180; sync(selected); };
+$('rotL').onclick = () => rot(-15); $('rotR').onclick = () => rot(15); $('rot90').onclick = () => rot(90);
+$('del').onclick = () => { if (!selected) return; state = state.filter(s => s !== selected); selected = null; build(); };
+$('dup').onclick = () => { if (!selected) return; const c = { ...selected, id: nextId++, nm: undefined, x: Math.min(L, selected.x + .5) }; state.push(c); selected = c; build(); };
+$('selNm').addEventListener('change', e => { if (!selected) return; selected.nm = e.target.value.trim() || undefined; build(); });
+$('add').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button data-t="${k}">${t.n}</button>`).join('');
+$('add').onclick = e => { const t = e.target.dataset.t; if (!t) return; const c = { id: nextId++, t, x: L/2, z: D/2, r: 0 }; state.push(c); selected = c; build(); };
+$('reset').onclick = () => { state = fresh(); selected = null; build(); $('msg').textContent = 'Voltou ao arranjo padrão.'; };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('out').value); $('msg').textContent = 'Copiado. Cole na conversa.'; }
+  catch { $('out').select(); $('msg').textContent = 'Não consegui copiar sozinho. O texto está selecionado: use Ctrl+C ou Cmd+C.'; }
+};
+addEventListener('keydown', e => {
+  if (!selected || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const mv = e.shiftKey && { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key];
+  if (mv) { selected.x = +(selected.x + mv[0]).toFixed(2); selected.z = +Math.max(.05, selected.z + mv[1]).toFixed(2); sync(selected); e.preventDefault(); }
+  else if (e.key === 'r' || e.key === 'R') rot(e.shiftKey ? -15 : 15);
+  else if (e.key === 'Delete' || e.key === 'Backspace') $('del').click();
+});
+
+const VIEWS = {
+  v3d: [wv(BACKX - 4, 7.5, ZC), wv(4, 0, ZC)],
+  vins: [wv(1.5, 4.2, D + 5), wv(4.5, .3, D/2)],
+  vent: [wv(1.5, 3.2, ZL + 4.5), wv(BACKX + 2, -.3, ZL - 1)],
+  vtop: [wv(3.5, 28, ZC + .01), wv(3.5, 0, ZC)],
+};
+// ---------- câmera livre ----------
+let yaw = 0, pitch = 0, walk = false;
+const UP = new T.Vector3(0, 1, 0), vel = new T.Vector3();
+const prefs = { speed: 3, turn: 1 };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY + '-nav')) || {}); } catch {}
+function applyLook() { pitch = Math.max(-1.55, Math.min(1.55, pitch)); cam.rotation.set(pitch, yaw, 0); }
+function aim(pos, target) {
+  cam.position.copy(pos); cam.lookAt(target);
+  const e = new T.Euler().setFromQuaternion(cam.quaternion, 'YXZ'); yaw = e.y; pitch = e.x; applyLook(); vel.set(0, 0, 0);
+}
+const forward = () => new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+function clampY() { cam.position.y = walk ? 1.6 : Math.max(.3, cam.position.y); }
+function fly(dist) { // profundidade: anda para onde a câmera olha (no modo Andar, só na horizontal)
+  const f = forward(); if (walk) f.setY(0).normalize();
+  cam.position.addScaledVector(f, dist); clampY();
+}
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  fly(-Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * .006 * prefs.speed);
+}, { passive: false });
+function setWalk(on) {
+  walk = on;
+  $('hint').textContent = on
+    ? 'Andando: arraste para olhar · W A S D andam · setas giram e inclinam · roda do mouse avança'
+    : 'Arraste para olhar · W A S D andam · E sobe, Q desce · roda do mouse avança e recua · setas giram e inclinam';
+}
+function camTo(k) {
+  for (const id of [...Object.keys(VIEWS), 'vwalk']) $(id).setAttribute('aria-pressed', id === k);
+  if (k === 'vwalk') { setWalk(true); aim(wv(BACKX + 1.2, 1.6, ZL - D - 1), wv(BACKX + 2.2, 1.6, ZL - D - 1)); return; } // logo depois da porta, olhando para o púlpito
+  setWalk(false); aim(VIEWS[k][0], VIEWS[k][1]);
+}
+$('vwalk').onclick = () => camTo('vwalk');
+const keys = new Set();
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(); if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if ('wasdqe'.includes(k) && k.length === 1) keys.add(k);
+  if (k.startsWith('arrow') && !e.shiftKey) { keys.add(k); e.preventDefault(); }
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+for (const b of document.querySelectorAll('#pad button')) {
+  b.addEventListener('pointerdown', e => { keys.add(b.dataset.k); b.setPointerCapture(e.pointerId); });
+  for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => keys.delete(b.dataset.k));
+}
+for (const [id, k] of [['spd', 'speed'], ['sens', 'turn']]) {
+  $(id).value = prefs[k];
+  $(id).addEventListener('input', e => { prefs[k] = +e.target.value; try { localStorage.setItem(KEY + '-nav', JSON.stringify(prefs)); } catch {} });
+}
+let last = performance.now();
+function move(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const turn = keys.has('arrowleft') - keys.has('arrowright'), tilt = keys.has('arrowup') - keys.has('arrowdown');
+  if (turn || tilt) { yaw += turn * .5 * prefs.turn * dt; pitch += tilt * .4 * prefs.turn * dt; applyLook(); }
+  const f = forward().setY(0).normalize(), side = new T.Vector3().crossVectors(f, UP), want = new T.Vector3();
+  if (keys.has('w')) want.add(f); if (keys.has('s')) want.sub(f);
+  if (keys.has('d')) want.add(side); if (keys.has('a')) want.sub(side);
+  if (!walk) { if (keys.has('e')) want.add(UP); if (keys.has('q')) want.sub(UP); }
+  if (want.lengthSq()) want.setLength(prefs.speed);
+  vel.lerp(want, 1 - Math.exp(-dt * 10)); // arranque e parada suaves
+  if (vel.lengthSq() > 1e-6) { cam.position.addScaledVector(vel, dt); clampY(); }
+}
+renderer.domElement.addEventListener('dblclick', e => {
+  setRay(e); const p = new T.Vector3(); if (!ray.ray.intersectPlane(floorPlane, p)) return;
+  if (walk) cam.position.set(p.x, 1.6, p.z);
+  else { cam.position.copy(p).addScaledVector(forward(), -5); clampY(); }
+});
+for (const id in VIEWS) $(id).onclick = () => camTo(id);
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(view);
+
+// ---------- início ----------
+function start(data) {
+  let saved = data && data.state;
+  if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  state = Array.isArray(saved) && saved.length && saved.every(s => TYPES[s.t]) ? migrate(saved) : fresh();
+  addMesa(state);
+  nextId = Math.max(0, ...state.map(s => s.id)) + 1;
+  build(); camTo('v3d'); resize();
+  renderer.setAnimationLoop(now => { move(now); renderer.render(scene, cam); });
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ state }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
